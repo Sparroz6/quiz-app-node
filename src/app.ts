@@ -9,14 +9,12 @@ app.set("views", path.join(__dirname, "views"));
 app.use(express.json());
 app.use("/", userRoutes);
 
-import { getUsers } from "./models/userModel";
-app.get("/auth-html", async (req, res, next) => {
-  try {
-    const users = await getUsers();
-    res.render("auth", { users });
-  } catch (err) {
-    next(err);
-  }
+app.get("/auth-html", (req, res) => {
+  res.render("auth");
+});
+
+app.post("/home", (req, res) => {
+  res.render("home");
 });
 
 // 404

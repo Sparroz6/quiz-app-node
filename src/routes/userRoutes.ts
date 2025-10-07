@@ -1,4 +1,4 @@
-import { Router, Request, Response, NextFunction } from "express";
+/*import { Router, Request, Response, NextFunction } from "express";
 import { listUsers, createUser } from "../controllers/userController";
 import { createUserRules } from "../validators/userValidator";
 import { validationResult } from "express-validator";
@@ -16,4 +16,11 @@ router.post(
   },
   createUser
 );
+export default router;*/
+
+import { Router } from "express";
+import { listUsers, createUser } from "../controllers/userController";
+const router = Router();
+router.get("/users", listUsers);
+router.post("/users", createUser);
 export default router;
