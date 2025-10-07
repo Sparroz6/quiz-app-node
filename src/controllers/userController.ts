@@ -1,3 +1,4 @@
+
 import { Request, Response } from "express";
 import User from "../models/userModel";
 export async function listUsers(req: Request, res: Response) {
