@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Créer un administrateur</title>
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Panneau d'administration</h1>
+      <nav>
+        <a href="/home">Accueil</a>
+        <a href="/play">Jouer</a>
+        <a href="/create-quiz">Créer un quiz</a>
+        <a href="/login" id="loginLink">Connexion</a>
+        <a href="#" id="logoutLink" style="display: none">Déconnexion</a>
+        <span id="userStatus" style="margin-left: 15px; font-style: italic;"></span>
+      </nav>
+    </header>
+
+    <main>
+      <h2>Créer un nouvel administrateur</h2>
+
+      <p id="infoMessage" style="font-weight: bold;"></p>
+
+      <form id="createAdminForm">
+        <label>Email :</label>
+        <input type="email" name="email" id="adminEmail" required />
+
+        <label>Mot de passe :</label>
+        <input type="password" name="password" id="adminPassword" required />
+
+        <button type="submit">Créer l’administrateur</button>
+      </form>
+
+      <p id="resultMessage" style="font-weight: bold; margin-top: 10px;"></p>
+    </main>
+
+    <footer>
+      <p>© 2025 Quiz App</p>
+    </footer>
+
+    <script>
+      //Connexion / Déconnexion + statut
+      function setupAuthLinks() {
+        var loginLink = document.getElementById("loginLink");
+        var logoutLink = document.getElementById("logoutLink");
+        var userStatus = document.getElementById("userStatus");
+
+        var token = localStorage.getItem("token");
+        var role = localStorage.getItem("role");
+        var email = localStorage.getItem("email");
+
+        if (token) {
+          if (loginLink) loginLink.style.display = "none";
+          if (logoutLink) {
+            logoutLink.style.display = "inline";
+            logoutLink.onclick = function (e) {
+              e.preventDefault();
+              localStorage.removeItem("token");
+              localStorage.removeItem("role");
+              localStorage.removeItem("email");
+              window.location.href = "/login";
+            };
+          }
+
+          if (userStatus) {
+            var r = role ? " (" + role + ")" : "";
+            userStatus.textContent =
+              "Connecté : " + (email || "utilisateur") + r;
+          }
+        } else {
+          if (loginLink) loginLink.style.display = "inline";
+          if (logoutLink) logoutLink.style.display = "none";
+          if (userStatus) {
+            userStatus.textContent = "Non connecté";
+          }
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        setupAuthLinks();
+
+        var form = document.getElementById("createAdminForm");
+        var infoMessage = document.getElementById("infoMessage");
+        var resultMessage = document.getElementById("resultMessage");
+
+        var token = localStorage.getItem("token");
+        var role = localStorage.getItem("role");
+
+        // Si pas connecté ou pas admin, on bloque la page
+        if (!token || role !== "admin") {
+          if (infoMessage) {
+            infoMessage.style.color = "red";
+            infoMessage.textContent =
+              "Accès réservé aux administrateurs. Connecte-toi avec un compte admin.";
+          }
+          if (form) {
+            form.style.display = "none";
+          }
+          return;
+        } else {
+          if (infoMessage) {
+            infoMessage.style.color = "green";
+            infoMessage.textContent =
+              "Tu es connecté en tant qu'admin. Tu peux créer un autre administrateur.";
+          }
+        }
+
+        if (!form) return;
+
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          var emailInput = document.getElementById("adminEmail");
+          var passwordInput = document.getElementById("adminPassword");
+
+          var email = emailInput.value.trim();
+          var password = passwordInput.value.trim();
+
+          if (!email || !password) {
+            resultMessage.style.color = "red";
+            resultMessage.textContent =
+              "Email et mot de passe sont requis.";
+            return;
+          }
+
+          fetch("/api/auth/create-admin", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + token,
+            },
+            body: JSON.stringify({ email: email, password: password }),
+          })
+            .then(function (response) {
+              return response.json().then(function (data) {
+                return { ok: response.ok, data: data };
+              });
+            })
+            .then(function (res) {
+              if (!res.ok) {
+                resultMessage.style.color = "red";
+                resultMessage.textContent =
+                  res.data.message || "Erreur lors de la création.";
+                return;
+              }
+
+              resultMessage.style.color = "green";
+              resultMessage.textContent =
+                "Admin créé avec succès : " + res.data.admin.email;
+
+              // Reset du formulaire
+              emailInput.value = "";
+              passwordInput.value = "";
+            })
+            .catch(function (err) {
+              console.error("Erreur création admin :", err);
+              resultMessage.style.color = "red";
+              resultMessage.textContent =
+                "Erreur de connexion au serveur.";
+            });
+        });
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Quiz QCM - Culture Générale Avancée</title>
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Quiz QCM : Culture Générale Avancée</h1>
+    </header>
+
+    <main>
+      <form id="qcmForm">
+        <div class="question">
+          <p>1️⃣ Quelle particule possède une charge négative ?</p>
+          <label><input type="radio" name="q1" value="proton" /> Proton</label><br>
+          <label><input type="radio" name="q1" value="neutron" /> Neutron</label><br>
+          <label><input type="radio" name="q1" value="electron" /> Électron</label>
+        </div>
+
+        <div class="question">
+          <p>2️⃣ Qui a peint <i>La Nuit étoilée</i> ?</p>
+          <label><input type="radio" name="q2" value="Picasso" /> Pablo Picasso</label><br>
+          <label><input type="radio" name="q2" value="VanGogh" /> Vincent Van Gogh</label><br>
+          <label><input type="radio" name="q2" value="Monet" /> Claude Monet</label>
+        </div>
+
+        <div class="question">
+          <p>3️⃣ Quelle est la capitale de la Nouvelle-Zélande ?</p>
+          <label><input type="radio" name="q3" value="Sydney" /> Sydney</label><br>
+          <label><input type="radio" name="q3" value="Auckland" /> Auckland</label><br>
+          <label><input type="radio" name="q3" value="Wellington" /> Wellington</label>
+        </div>
+
+        <div class="question">
+          <p>4️⃣ Quelle civilisation ancienne a construit Machu Picchu ?</p>
+          <label><input type="radio" name="q4" value="Maya" /> Les Mayas</label><br>
+          <label><input type="radio" name="q4" value="Inca" /> Les Incas</label><br>
+          <label><input type="radio" name="q4" value="Aztèque" /> Les Aztèques</label>
+        </div>
+
+        <div class="question">
+          <p>5️⃣ Le boson de Higgs, découvert en 2012, est souvent appelé :</p>
+          <label><input type="radio" name="q5" value="particuleDieu" /> La particule de Dieu</label><br>
+          <label><input type="radio" name="q5" value="particuleTemps" /> La particule du temps</label><br>
+          <label><input type="radio" name="q5" value="particuleLumiere" /> La particule de la lumière</label>
+        </div>
+
+        <div class="question">
+          <p>6️⃣ Quelle est la planète la plus chaude du système solaire ?</p>
+          <label><input type="radio" name="q6" value="Mercure" /> Mercure</label><br>
+          <label><input type="radio" name="q6" value="Venus" /> Vénus</label><br>
+          <label><input type="radio" name="q6" value="Mars" /> Mars</label>
+        </div>
+
+        <div class="question">
+          <p>7️⃣ Qui a écrit <i>1984</i> ?</p>
+          <label><input type="radio" name="q7" value="Huxley" /> Aldous Huxley</label><br>
+          <label><input type="radio" name="q7" value="Orwell" /> George Orwell</label><br>
+          <label><input type="radio" name="q7" value="Bradbury" /> Ray Bradbury</label>
+        </div>
+
+        <div class="question">
+          <p>8️⃣ Quelle équation représente la relativité restreinte d’Einstein ?</p>
+          <label><input type="radio" name="q8" value="E=mc2" /> E = mc²</label><br>
+          <label><input type="radio" name="q8" value="F=ma" /> F = ma</label><br>
+          <label><input type="radio" name="q8" value="PV=nRT" /> PV = nRT</label>
+        </div>
+
+        <button type="submit">Valider mes réponses</button>
+      </form>
+
+      <p id="resultat"></p>
+
+      <a href="/play" class="back-btn">⬅ Retour aux quiz</a>
+    </main>
+
+    <script>
+      document.getElementById("qcmForm")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+
+        const bonnesReponses = [
+          "electron",   // 1
+          "VanGogh",    // 2
+          "Wellington", // 3
+          "Inca",       // 4
+          "particuleDieu", // 5
+          "Venus",      // 6
+          "Orwell",     // 7
+          "E=mc2"       // 8
+        ];
+
+        let score = 0;
+        bonnesReponses.forEach((rep, i) => {
+          const input = document.querySelector(`input[name="q${i + 1}"]:checked`);
+          if (input && input.value === rep) score++;
+        });
+
+        const resultat = document.getElementById("resultat");
+        if (resultat) {
+          resultat.textContent = `🎯 Score final : ${score}/${bonnesReponses.length}`;
+          resultat.style.fontWeight = "bold";
+          resultat.style.color = score >= 6 ? "green" : "red";
+        }
+      });
+    </script>
+  </body>
+</html>

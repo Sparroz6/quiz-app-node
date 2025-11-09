@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Quiz Vrai ou Faux - Les Abeilles</title>
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Quiz Vrai ou Faux : Les Abeilles</h1>
+    </header>
+
+    <main>
+      <form id="vraiFauxForm">
+        <div class="question">
+          <p>1️⃣ Les abeilles peuvent reconnaître les visages humains.</p>
+          <label><input type="radio" name="q1" value="vrai" /> Vrai</label>
+          <label><input type="radio" name="q1" value="faux" /> Faux</label>
+        </div>
+
+        <div class="question">
+          <p>2️⃣ Une abeille meurt après avoir piqué un humain.</p>
+          <label><input type="radio" name="q2" value="vrai" /> Vrai</label>
+          <label><input type="radio" name="q2" value="faux" /> Faux</label>
+        </div>
+
+        <div class="question">
+          <p>3️⃣ Toutes les abeilles d’une ruche produisent du miel.</p>
+          <label><input type="radio" name="q3" value="vrai" /> Vrai</label>
+          <label><input type="radio" name="q3" value="faux" /> Faux</label>
+        </div>
+
+        <button type="submit">Valider mes réponses</button>
+      </form>
+
+      <p id="resultat"></p>
+
+      <a href="/play" class="back-btn">⬅ Retour aux quiz</a>
+    </main>
+
+    <script>
+      document.getElementById("vraiFauxForm")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const reponses = ["vrai", "vrai", "faux"];
+        let score = 0;
+
+        reponses.forEach((rep, i) => {
+          const input = document.querySelector(`input[name="q${i + 1}"]:checked`);
+          if (input && input.value === rep) score++;
+        });
+
+        const resultat = document.getElementById("resultat");
+        if (resultat)
+          resultat.textContent = `🎯 Score : ${score}/${reponses.length}`;
+      });
+    </script>
+  </body>
+</html>

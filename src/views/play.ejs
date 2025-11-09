@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Jouer à un Quiz</title>
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+
+  <body>
+    <header>
+      <h1>🎮 Jouer à un Quiz</h1>
+      <nav>
+        <a href="/home">Accueil</a>
+        <a href="/create-quiz">Créer un quiz</a>
+        <a href="/profile">Profil</a>
+        <a href="/login" id="loginLink">Connexion</a>
+        <a href="#" id="logoutLink" style="display: none">Déconnexion</a>
+        <span
+          id="userStatus"
+          style="margin-left: 15px; font-style: italic"
+        ></span>
+      </nav>
+    </header>
+
+    <main>
+      <section>
+        <h2>Liste des quiz disponibles</h2>
+        <div id="quizList">
+          <p>Chargement des quiz...</p>
+        </div>
+      </section>
+
+      <section id="quizArea" style="margin-top: 30px; display: none">
+        <h2 id="currentQuizTitle"></h2>
+        <form id="quizForm"></form>
+        <button id="submitQuizBtn" style="display: none; margin-top: 10px">
+          Valider mes réponses
+        </button>
+        <p id="quizResult" style="font-weight: bold; margin-top: 10px"></p>
+      </section>
+    </main>
+
+    <footer>
+      <p>© 2025 Quiz App</p>
+    </footer>
+
+    <script>
+      // -------- Connexion / Déconnexion + statut --------
+      function setupAuthLinks() {
+        var loginLink = document.getElementById("loginLink");
+        var logoutLink = document.getElementById("logoutLink");
+        var userStatus = document.getElementById("userStatus");
+
+        var token = localStorage.getItem("token");
+        var role = localStorage.getItem("role");
+        var email = localStorage.getItem("email");
+
+        if (token) {
+          if (loginLink) loginLink.style.display = "none";
+          if (logoutLink) {
+            logoutLink.style.display = "inline";
+            logoutLink.onclick = function (e) {
+              e.preventDefault();
+              localStorage.removeItem("token");
+              localStorage.removeItem("role");
+              localStorage.removeItem("email");
+              localStorage.removeItem("userId");
+              window.location.href = "/login";
+            };
+          }
+
+          if (userStatus) {
+            var r = role ? " (" + role + ")" : "";
+            userStatus.textContent =
+              "Connecté : " + (email || "utilisateur") + r;
+          }
+        } else {
+          if (loginLink) loginLink.style.display = "inline";
+          if (logoutLink) logoutLink.style.display = "none";
+          if (userStatus) {
+            userStatus.textContent = "Non connecté";
+          }
+        }
+      }
+
+      var currentCorrectAnswers = [];
+      var currentType = null;
+      var currentQuestionsCount = 0;
+
+      function loadQuizList() {
+        var quizList = document.getElementById("quizList");
+        if (!quizList) return;
+
+        var role = localStorage.getItem("role");
+        var token = localStorage.getItem("token");
+        var userId = localStorage.getItem("userId");
+
+        fetch("/api/quiz/all")
+          .then(function (response) {
+            if (!response.ok) {
+              throw new Error("Erreur HTTP " + response.status);
+            }
+            return response.json();
+          })
+          .then(function (quizzes) {
+            if (!Array.isArray(quizzes) || quizzes.length === 0) {
+              quizList.innerHTML =
+                "<p>Aucun quiz disponible pour le moment.</p>";
+              return;
+            }
+
+            var html = "<ul>";
+            quizzes.forEach(function (quiz) {
+              var typeLabel = quiz.type ? " (" + quiz.type + ")" : "";
+
+              // quiz.createdBy peut être un string ou un objet { _id, ... }
+              var createdById = null;
+              if (typeof quiz.createdBy === "string") {
+                createdById = quiz.createdBy;
+              } else if (quiz.createdBy && quiz.createdBy._id) {
+                createdById = quiz.createdBy._id;
+              }
+
+              var canDelete =
+                role === "admin" ||
+                (userId && createdById && createdById === userId);
+
+              html += "<li>";
+
+              // bouton jouer
+              html +=
+                '<button class="quiz-btn" data-id="' +
+                quiz._id +
+                '"><strong>' +
+                quiz.title +
+                "</strong>" +
+                typeLabel +
+                "</button>";
+
+              // bouton supprimer si admin OU créateur
+              if (canDelete) {
+                html +=
+                  ' <button class="delete-quiz-btn" data-id="' +
+                  quiz._id +
+                  '" style="margin-left: 10px;">🗑️ Supprimer</button>';
+              }
+
+              html += "</li>";
+            });
+            html += "</ul>";
+
+            quizList.innerHTML = html;
+
+            // listeners "Jouer"
+            var buttons = quizList.querySelectorAll(".quiz-btn");
+            buttons.forEach(function (btn) {
+              btn.addEventListener("click", function () {
+                var id = btn.getAttribute("data-id");
+                if (id) {
+                  loadQuiz(id);
+                }
+              });
+            });
+
+            // listeners "Supprimer" (admin ou créateur)
+            if (token) {
+              var deleteButtons =
+                quizList.querySelectorAll(".delete-quiz-btn");
+              deleteButtons.forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                  var id = btn.getAttribute("data-id");
+                  if (!id) return;
+
+                  var confirmDelete = confirm(
+                    "Voulez-vous vraiment supprimer ce quiz ?"
+                  );
+                  if (!confirmDelete) return;
+
+                  fetch("/api/quiz/" + id, {
+                    method: "DELETE",
+                    headers: {
+                      Authorization: "Bearer " + token,
+                    },
+                  })
+                    .then(function (response) {
+                      if (!response.ok) {
+                        return response
+                          .json()
+                          .catch(function () {
+                            return {};
+                          })
+                          .then(function (err) {
+                            alert(
+                              "Erreur lors de la suppression : " +
+                                (err.message || response.statusText)
+                            );
+                          });
+                      }
+
+                      alert("Quiz supprimé avec succès.");
+                      loadQuizList();
+                      var quizArea =
+                        document.getElementById("quizArea");
+                      if (quizArea) quizArea.style.display = "none";
+                    })
+                    .catch(function (err) {
+                      console.error("Erreur suppression quiz :", err);
+                      alert("Erreur de connexion au serveur.");
+                    });
+              });
+            });
+            }
+          })
+          .catch(function (err) {
+            console.error("Erreur chargement quiz :", err);
+            quizList.innerHTML =
+              "<p style='color:red;'>Erreur : impossible de charger les quiz.</p>";
+          });
+      }
+
+      // -------- Charge un quiz par son ID --------
+      function loadQuiz(id) {
+        fetch("/api/quiz/" + id)
+          .then(function (response) {
+            if (!response.ok) {
+              throw new Error("Quiz introuvable");
+            }
+            return response.json();
+          })
+          .then(function (quiz) {
+            var quizArea = document.getElementById("quizArea");
+            var quizTitle = document.getElementById("currentQuizTitle");
+            var quizForm = document.getElementById("quizForm");
+            var submitBtn = document.getElementById("submitQuizBtn");
+            var result = document.getElementById("quizResult");
+
+            if (!quizArea || !quizTitle || !quizForm || !submitBtn || !result)
+              return;
+
+            quizArea.style.display = "block";
+            quizTitle.textContent = quiz.title;
+            quizForm.innerHTML = "";
+            result.textContent = "";
+
+            currentCorrectAnswers = [];
+            currentType = quiz.type || "inconnu";
+            currentQuestionsCount = 0;
+
+            if (!Array.isArray(quiz.questions)) {
+              quizForm.innerHTML =
+                "<p>Ce quiz ne contient aucune question valide.</p>";
+              submitBtn.style.display = "none";
+              return;
+            }
+
+            quiz.questions.forEach(function (q, index) {
+              var div = document.createElement("div");
+              div.style.marginBottom = "15px";
+
+              if (quiz.type === "vrai/faux") {
+                var text = q;
+                var answer = null;
+                var match = q.match(/\(Réponse\s*:\s*(Vrai|Faux)\)/i);
+                if (match) {
+                  answer = match[1].toLowerCase();
+                  text = q.replace(match[0], "").trim();
+                }
+
+                currentCorrectAnswers[index] = answer;
+
+                div.innerHTML =
+                  "<p><strong>Question " +
+                  (index + 1) +
+                  " :</strong> " +
+                  text +
+                  "</p>" +
+                  '<label><input type="radio" name="q' +
+                  index +
+                  '" value="vrai" /> Vrai</label> ' +
+                  '<label><input type="radio" name="q' +
+                  index +
+                  '" value="faux" /> Faux</label>';
+              } else if (quiz.type === "qcm") {
+                var lines = String(q).split("\n");
+                var questionText = lines[0] || "";
+                var optA = "";
+                var optB = "";
+                var optC = "";
+                var optD = "";
+                var correct = null;
+
+                lines.forEach(function (line) {
+                  if (line.startsWith("A.")) {
+                    optA = line.substring(2).trim();
+                  } else if (line.startsWith("B.")) {
+                    optB = line.substring(2).trim();
+                  } else if (line.startsWith("C.")) {
+                    optC = line.substring(2).trim();
+                  } else if (line.startsWith("D.")) {
+                    optD = line.substring(2).trim();
+                  }
+                  var m = line.match(/Réponse correcte\s*:\s*([A-D])/i);
+                  if (m) {
+                    correct = m[1].toUpperCase();
+                  }
+                });
+
+                currentCorrectAnswers[index] = correct;
+
+                div.innerHTML =
+                  "<p><strong>Question " +
+                  (index + 1) +
+                  " :</strong> " +
+                  questionText +
+                  "</p>" +
+                  '<label><input type="radio" name="q' +
+                  index +
+                  '" value="A" /> A. ' +
+                  optA +
+                  "</label><br/>" +
+                  '<label><input type="radio" name="q' +
+                  index +
+                  '" value="B" /> B. ' +
+                  optB +
+                  "</label><br/>" +
+                  '<label><input type="radio" name="q' +
+                  index +
+                  '" value="C" /> C. ' +
+                  optC +
+                  "</label><br/>" +
+                  '<label><input type="radio" name="q' +
+                  index +
+                  '" value="D" /> D. ' +
+                  optD +
+                  "</label>";
+              } else {
+                div.innerHTML =
+                  "<p><strong>Question " +
+                  (index + 1) +
+                  " :</strong> " +
+                  q +
+                  "</p>";
+              }
+
+              quizForm.appendChild(div);
+              currentQuestionsCount++;
+            });
+
+            if (currentQuestionsCount > 0) {
+              submitBtn.style.display = "inline-block";
+            } else {
+              submitBtn.style.display = "none";
+            }
+          })
+          .catch(function (error) {
+            console.error("Erreur chargement du quiz :", error);
+            alert("Erreur lors du chargement du quiz.");
+          });
+      }
+
+      // -------- Soumission des réponses + sauvegarde du score --------
+      function setupSubmit() {
+        var submitBtn = document.getElementById("submitQuizBtn");
+        var result = document.getElementById("quizResult");
+        var quizTitleElem = document.getElementById("currentQuizTitle");
+
+        if (!submitBtn || !result) return;
+
+        submitBtn.addEventListener("click", function (e) {
+          e.preventDefault();
+
+          if (!currentQuestionsCount || currentCorrectAnswers.length === 0) {
+            result.textContent = "Aucune question à corriger pour ce quiz.";
+            return;
+          }
+
+          var score = 0;
+
+          for (var i = 0; i < currentQuestionsCount; i++) {
+            var selected = document.querySelector(
+              'input[name="q' + i + '"]:checked'
+            );
+            if (!selected) continue;
+
+            var value = selected.value.toLowerCase();
+            var correct = currentCorrectAnswers[i];
+
+            if (!correct) continue;
+
+            if (currentType === "vrai/faux") {
+              if (value === correct) {
+                score++;
+              }
+            } else if (currentType === "qcm") {
+              if (value.toUpperCase() === correct.toUpperCase()) {
+                score++;
+              }
+            }
+          }
+
+          result.textContent =
+            "Tu as " +
+            score +
+            " / " +
+            currentQuestionsCount +
+            " bonnes réponses.";
+
+          // Sauvegarde du score dans localStorage
+          try {
+            var title = quizTitleElem ? quizTitleElem.textContent : "Quiz";
+            var scoresRaw = localStorage.getItem("scores");
+            var scores = [];
+
+            if (scoresRaw) {
+              try {
+                scores = JSON.parse(scoresRaw);
+              } catch (e) {
+                console.error(
+                  "Scores invalides dans localStorage, reset :",
+                  e
+                );
+                scores = [];
+              }
+            }
+
+            var now = new Date();
+            var dateStr =
+              now.getFullYear() +
+              "-" +
+              String(now.getMonth() + 1).padStart(2, "0") +
+              "-" +
+              String(now.getDate()).padStart(2, "0") +
+              " " +
+              String(now.getHours()).padStart(2, "0") +
+              ":" +
+              String(now.getMinutes()).padStart(2, "0");
+
+            scores.push({
+              title: title,
+              score: score,
+              total: currentQuestionsCount,
+              date: dateStr,
+            });
+
+            localStorage.setItem("scores", JSON.stringify(scores));
+          } catch (err) {
+            console.error("Erreur lors de la sauvegarde du score :", err);
+          }
+        });
+      }
+
+      // -------- Init --------
+      document.addEventListener("DOMContentLoaded", function () {
+        setupAuthLinks();
+        loadQuizList();
+        setupSubmit();
+      });
+    </script>
+  </body>
+</html>

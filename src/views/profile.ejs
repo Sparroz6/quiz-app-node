@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Profil - Quiz App</title>
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Mon profil</h1>
+      <nav>
+        <a href="/home">Accueil</a>
+        <a href="/create-quiz">Créer</a>
+        <a href="/play">Jouer</a>
+        <a href="/login" id="loginLink">Connexion</a>
+        <a href="#" id="logoutLink" style="display: none">Déconnexion</a>
+        <span id="userStatus" style="margin-left: 15px; font-style: italic;"></span>
+      </nav>
+    </header>
+
+    <main>
+      <section>
+        <h2>Mes quiz créés</h2>
+        <div id="myQuizList">
+          <p>Chargement de tes quiz...</p>
+        </div>
+      </section>
+
+      <section style="margin-top: 30px;">
+        <h2>Mes scores</h2>
+        <div id="myScores">
+          <p>Aucun score enregistré pour le moment.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>© 2025 Quiz App</p>
+    </footer>
+
+    <script>
+      // -------- Connexion / Déconnexion + statut --------
+      function setupAuthProfile() {
+        var loginLink = document.getElementById("loginLink");
+        var logoutLink = document.getElementById("logoutLink");
+        var userStatus = document.getElementById("userStatus");
+
+        var token = localStorage.getItem("token");
+        var role = localStorage.getItem("role");
+        var email = localStorage.getItem("email");
+
+        if (token) {
+          if (loginLink) loginLink.style.display = "none";
+          if (logoutLink) {
+            logoutLink.style.display = "inline";
+            logoutLink.onclick = function (e) {
+              e.preventDefault();
+              localStorage.removeItem("token");
+              localStorage.removeItem("role");
+              localStorage.removeItem("email");
+              localStorage.removeItem("scores"); // si tu veux aussi vider les scores
+              window.location.href = "/login";
+            };
+          }
+
+          if (userStatus) {
+            var r = role ? " (" + role + ")" : "";
+            userStatus.textContent =
+              "Connecté : " + (email || "utilisateur") + r;
+          }
+        } else {
+          if (loginLink) loginLink.style.display = "inline";
+          if (logoutLink) logoutLink.style.display = "none";
+          if (userStatus) {
+            userStatus.textContent = "Non connecté";
+          }
+        }
+      }
+
+      // -------- Charger les quiz créés par l'utilisateur --------
+      function loadMyQuizzes() {
+        var myQuizList = document.getElementById("myQuizList");
+        var token = localStorage.getItem("token");
+
+        if (!myQuizList) return;
+
+        if (!token) {
+          myQuizList.innerHTML =
+            "<p style='color:red;'>Tu dois être connecté pour voir tes quiz.</p>";
+          return;
+        }
+
+        fetch("/api/quiz/mine", {
+          headers: {
+            Authorization: "Bearer " + token,
+          },
+        })
+          .then(function (response) {
+            if (!response.ok) {
+              throw new Error("Erreur HTTP " + response.status);
+            }
+            return response.json();
+          })
+          .then(function (quizzes) {
+            if (!Array.isArray(quizzes) || quizzes.length === 0) {
+              myQuizList.innerHTML =
+                "<p>Tu n'as pas encore créé de quiz.</p>";
+              return;
+            }
+
+            var html = "<ul>";
+            quizzes.forEach(function (quiz) {
+              var typeLabel = quiz.type ? " (" + quiz.type + ")" : "";
+              html +=
+                "<li><strong>" +
+                quiz.title +
+                "</strong>" +
+                typeLabel +
+                "</li>";
+            });
+            html += "</ul>";
+
+            myQuizList.innerHTML = html;
+          })
+          .catch(function (err) {
+            console.error("Erreur chargement de mes quiz :", err);
+            myQuizList.innerHTML =
+              "<p style='color:red;'>Erreur : impossible de charger tes quiz.</p>";
+          });
+      }
+
+      // -------- Charger les scores depuis localStorage --------
+      function loadMyScores() {
+        var scoresDiv = document.getElementById("myScores");
+        if (!scoresDiv) return;
+
+        var raw = localStorage.getItem("scores");
+        if (!raw) {
+          scoresDiv.innerHTML =
+            "<p>Aucun score enregistré pour le moment.</p>";
+          return;
+        }
+
+        var scores;
+        try {
+          scores = JSON.parse(raw);
+        } catch (e) {
+          console.error("Scores invalides dans localStorage :", e);
+          scoresDiv.innerHTML =
+            "<p style='color:red;'>Erreur lors du chargement des scores.</p>";
+          return;
+        }
+
+        if (!Array.isArray(scores) || scores.length === 0) {
+          scoresDiv.innerHTML =
+            "<p>Aucun score enregistré pour le moment.</p>";
+          return;
+        }
+
+        var html = "<ul>";
+        scores.forEach(function (s) {
+          html +=
+            "<li>" +
+            "<strong>" +
+            (s.title || "Quiz") +
+            "</strong> : " +
+            s.score +
+            " / " +
+            s.total +
+            " (" +
+            (s.date || "") +
+            ")" +
+            "</li>";
+        });
+        html += "</ul>";
+
+        scoresDiv.innerHTML = html;
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        setupAuthProfile();
+        loadMyQuizzes();
+        loadMyScores();
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Créer un quiz QCM</title>
+  </head>
+  <body>
+    <header>
+      <h1>Créer un quiz QCM</h1>
+      <nav>
+        <a href="/home">Accueil</a>
+        <a href="/play">Jouer</a>
+        <span id="userStatus" style="margin-left: 15px; font-style: italic;"></span>
+      </nav>
+    </header>
+
+    <main>
+      <h2 id="quizTitleDisplay"></h2>
+
+      <p>Tu peux créer jusqu'à 10 questions. Laisse les lignes vides si tu n'en veux pas autant.</p>
+
+      <form id="qcmForm">
+        <div id="questionsContainer">
+          <% for (let i = 0; i < 10; i++) { %>
+          <fieldset style="margin-bottom: 15px;">
+            <legend>Question <%= i + 1 %></legend>
+
+            <label>
+              Intitulé :
+              <input
+                type="text"
+                name="questionText-<%= i %>"
+                placeholder="Texte de la question"
+              />
+            </label>
+            <br /><br />
+
+            <p>Réponses possibles :</p>
+            <label>
+              Réponse A :
+              <input type="text" name="optA-<%= i %>" />
+            </label>
+            <br />
+            <label>
+              Réponse B :
+              <input type="text" name="optB-<%= i %>" />
+            </label>
+            <br />
+            <label>
+              Réponse C :
+              <input type="text" name="optC-<%= i %>" />
+            </label>
+            <br />
+            <label>
+              Réponse D :
+              <input type="text" name="optD-<%= i %>" />
+            </label>
+            <br /><br />
+
+            <p>Bonne réponse :</p>
+            <label>
+              <input type="radio" name="correct-<%= i %>" value="A" />
+              A
+            </label>
+            <label>
+              <input type="radio" name="correct-<%= i %>" value="B" />
+              B
+            </label>
+            <label>
+              <input type="radio" name="correct-<%= i %>" value="C" />
+              C
+            </label>
+            <label>
+              <input type="radio" name="correct-<%= i %>" value="D" />
+              D
+            </label>
+          </fieldset>
+          <% } %>
+        </div>
+
+        <button type="submit">Enregistrer le quiz</button>
+      </form>
+
+      <p id="message" style="font-weight: bold;"></p>
+    </main>
+
+    <footer>
+      <p>© 2025 Quiz App</p>
+    </footer>
+
+    <script>
+      function getTitleFromURL() {
+        var params = new URLSearchParams(window.location.search);
+        var t = params.get("title");
+        return t ? decodeURIComponent(t) : "Quiz QCM";
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        var titleDisplay = document.getElementById("quizTitleDisplay");
+        var form = document.getElementById("qcmForm");
+        var message = document.getElementById("message");
+
+        var quizTitle = getTitleFromURL();
+        if (titleDisplay) {
+          titleDisplay.textContent = quizTitle;
+        }
+
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          var token = localStorage.getItem("token");
+          if (!token) {
+            alert("Tu dois être connecté pour créer un quiz.");
+            return;
+          }
+
+          var questions = [];
+
+          for (var i = 0; i < 10; i++) {
+            var qInput = document.querySelector(
+              'input[name="questionText-' + i + '"]'
+            );
+            var optAInput = document.querySelector(
+              'input[name="optA-' + i + '"]'
+            );
+            var optBInput = document.querySelector(
+              'input[name="optB-' + i + '"]'
+            );
+            var optCInput = document.querySelector(
+              'input[name="optC-' + i + '"]'
+            );
+            var optDInput = document.querySelector(
+              'input[name="optD-' + i + '"]'
+            );
+            var correctInput = document.querySelector(
+              'input[name="correct-' + i + '"]:checked'
+            );
+
+            var qText =
+              qInput && qInput.value ? qInput.value.trim() : "";
+            var optA =
+              optAInput && optAInput.value ? optAInput.value.trim() : "";
+            var optB =
+              optBInput && optBInput.value ? optBInput.value.trim() : "";
+            var optC =
+              optCInput && optCInput.value ? optCInput.value.trim() : "";
+            var optD =
+              optDInput && optDInput.value ? optDInput.value.trim() : "";
+            var correct = correctInput ? correctInput.value : "";
+
+            if (qText && optA && optB && optC && optD && correct) {
+              var full =
+                qText +
+                "\nA. " +
+                optA +
+                "\nB. " +
+                optB +
+                "\nC. " +
+                optC +
+                "\nD. " +
+                optD +
+                "\n(Réponse correcte : " +
+                correct +
+                ")";
+
+              questions.push(full);
+            }
+          }
+
+          if (questions.length === 0) {
+            alert(
+              "Ajoute au moins une question complète (intitulé, 4 réponses, bonne réponse)."
+            );
+            return;
+          }
+
+          fetch("/api/quiz/create", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + token,
+            },
+            body: JSON.stringify({
+              title: quizTitle,
+              type: "qcm",
+              questions: questions,
+            }),
+          })
+            .then(function (response) {
+              if (!response.ok) {
+                return response.json().catch(function () {
+                  return {};
+                }).then(function (err) {
+                  message.textContent =
+                    "Erreur : " + (err.message || response.statusText);
+                  message.style.color = "red";
+                });
+              }
+
+              message.textContent = "Quiz QCM créé avec succès !";
+              message.style.color = "green";
+              setTimeout(function () {
+                window.location.href = "/play";
+              }, 1000);
+            })
+            .catch(function (error) {
+              console.error("Erreur création quiz QCM :", error);
+              message.textContent = "Erreur de connexion au serveur.";
+              message.style.color = "red";
+            });
+        });
+      });
+    </script>
+  </body>
+</html>

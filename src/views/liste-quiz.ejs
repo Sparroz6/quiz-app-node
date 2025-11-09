@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Liste des Quiz</title>
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+
+  <body>
+    <header>
+      <h1>Liste des quiz disponibles</h1>
+      <nav>
+        <a href="/home">Accueil</a>
+        <a href="/play">Jouer</a>
+        <a href="/create-quiz">Créer un quiz</a>
+        <span id="userStatus" style="margin-left: 15px; font-style: italic;"></span>
+      </nav>
+      <hr />
+    </header>
+
+    <main>
+      <% if (quizzes.length === 0) { %>
+      <p>Aucun quiz disponible pour le moment.</p>
+      <% } else { %> <% quizzes.forEach(quiz => { %>
+      <section style="margin-bottom: 30px">
+        <h2><%= quiz.title %> <small>(<%= quiz.type %>)</small></h2>
+        <ul>
+          <% quiz.questions.forEach((question, i) => { %>
+          <li><strong>Q<%= i + 1 %> :</strong> <%= question %></li>
+          <% }) %>
+        </ul>
+        <p><i>Créé par : <%= quiz.createdBy %></i></p>
+        <hr />
+      </section>
+      <% }) %> <% } %>
+    </main>
+
+    <footer>
+      <p>© 2025 Quiz App</p>
+    </footer>
+  </body>
+</html>

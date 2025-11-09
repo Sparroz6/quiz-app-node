@@ -1,13 +1,82 @@
 <!DOCTYPE html>
-<html>
+<html lang="fr">
   <head>
-    <title>Accueil</title>
+    <meta charset="UTF-8" />
+    <title>Accueil - Quiz App</title>
+    <link rel="stylesheet" href="/css/style.css" />
   </head>
   <body>
-    <h1>Bienvenue sur le site de Quiz !</h1>
-    <p>Testez vos connaissances et amusez-vous !</p>
-    <a href="/quiz">
-      <button class="btn">Commencer le Quiz</button>
-    </a>
+    <header>
+      <h1>Quiz App</h1>
+      <nav>
+        <a href="/home">Accueil</a>
+        <a href="/create-quiz">Créer un quiz</a>
+        <a href="/play">Jouer</a>
+        <a href="/profile">Profil</a>
+
+        <a href="/login" id="loginLink">Connexion</a>
+        <a href="#" id="logoutLink" style="display: none">Déconnexion</a>
+
+        <span id="userStatus" style="margin-left: 15px; font-style: italic;"></span>
+      </nav>
+    </header>
+
+    <main>
+      <h2>Bienvenue sur Quiz App</h2>
+      <p>
+        Créez vos propres quiz, testez vos connaissances et défiez vos amis !
+      </p>
+
+      <div>
+        <a href="/create-quiz">Créer un Quiz</a> |
+        <a href="/play">Jouer à un Quiz</a> |
+        <a href="/profile">Voir mon Profil</a>
+      </div>
+    </main>
+
+    <footer>
+      <p>© Quiz App</p>
+    </footer>
+
+    <script>
+      // Connexion / Déconnexion + statut
+      function setupAuthHome() {
+        var loginLink = document.getElementById("loginLink");
+        var logoutLink = document.getElementById("logoutLink");
+        var userStatus = document.getElementById("userStatus");
+
+        var token = localStorage.getItem("token");
+        var role = localStorage.getItem("role");
+        var email = localStorage.getItem("email");
+
+        if (token) {
+          if (loginLink) loginLink.style.display = "none";
+          if (logoutLink) {
+            logoutLink.style.display = "inline";
+            logoutLink.onclick = function (e) {
+              e.preventDefault();
+              localStorage.removeItem("token");
+              localStorage.removeItem("role");
+              localStorage.removeItem("email");
+              window.location.href = "/login";
+            };
+          }
+
+          if (userStatus) {
+            var r = role ? " (" + role + ")" : "";
+            userStatus.textContent =
+              "Connecté : " + (email || "utilisateur") + r;
+          }
+        } else {
+          if (loginLink) loginLink.style.display = "inline";
+          if (logoutLink) logoutLink.style.display = "none";
+          if (userStatus) {
+            userStatus.textContent = "Non connecté";
+          }
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", setupAuthHome);
+    </script>
   </body>
 </html>

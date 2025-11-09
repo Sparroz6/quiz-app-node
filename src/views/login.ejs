@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Connexion - Quiz App</title>
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Connexion</h1>
+      <nav>
+        <a href="/home">Accueil</a>
+        <a href="/create-quiz">Créer un quiz</a>
+        <a href="/play">Jouer</a>
+        <a href="/profile">Profil</a>
+        <a href="/login" id="loginLink">Connexion</a>
+        <a href="#" id="logoutLink" style="display: none">Déconnexion</a>
+        <span
+          id="userStatus"
+          style="margin-left: 15px; font-style: italic"
+        ></span>
+      </nav>
+    </header>
+
+    <main>
+      <h2>Se connecter</h2>
+
+      <form id="loginForm">
+        <div>
+          <label for="email">Email :</label><br />
+          <input type="email" id="email" name="email" required />
+        </div>
+
+        <div style="margin-top: 10px">
+          <label for="password">Mot de passe :</label><br />
+          <input type="password" id="password" name="password" required />
+        </div>
+
+        <button type="submit" style="margin-top: 15px">Se connecter</button>
+      </form>
+
+      <p id="errorMessage" style="color: red; margin-top: 10px"></p>
+
+      <p style="margin-top: 15px">
+        Pas de compte ?
+        <a href="/register">Inscrivez-vous</a>
+      </p>
+    </main>
+
+    <footer>
+      <p>© 2025 Quiz App</p>
+    </footer>
+
+    <script>
+      // -------- Connexion / Déconnexion + statut --------
+      function setupAuthLogin() {
+        var loginLink = document.getElementById("loginLink");
+        var logoutLink = document.getElementById("logoutLink");
+        var userStatus = document.getElementById("userStatus");
+
+        var token = localStorage.getItem("token");
+        var role = localStorage.getItem("role");
+        var email = localStorage.getItem("email");
+
+        if (token) {
+          if (loginLink) loginLink.style.display = "none";
+          if (logoutLink) {
+            logoutLink.style.display = "inline";
+            logoutLink.onclick = function (e) {
+              e.preventDefault();
+              localStorage.removeItem("token");
+              localStorage.removeItem("role");
+              localStorage.removeItem("email");
+              localStorage.removeItem("userId");
+              window.location.href = "/login";
+            };
+          }
+
+          if (userStatus) {
+            var r = role ? " (" + role + ")" : "";
+            userStatus.textContent =
+              "Connecté : " + (email || "utilisateur") + r;
+          }
+        } else {
+          if (loginLink) loginLink.style.display = "inline";
+          if (logoutLink) logoutLink.style.display = "none";
+          if (userStatus) {
+            userStatus.textContent = "Non connecté";
+          }
+        }
+      }
+
+      // -------- Soumission du formulaire de login --------
+      function setupLoginForm() {
+        var form = document.getElementById("loginForm");
+        var errorMessage = document.getElementById("errorMessage");
+
+        if (!form) return;
+
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          if (errorMessage) errorMessage.textContent = "";
+
+          var emailInput = document.getElementById("email");
+          var passwordInput = document.getElementById("password");
+
+          if (!emailInput || !passwordInput) return;
+
+          var email = emailInput.value.trim();
+          var password = passwordInput.value;
+
+          if (!email || !password) {
+            if (errorMessage) {
+              errorMessage.textContent =
+                "Merci de renseigner l'email et le mot de passe.";
+            }
+            return;
+          }
+
+          fetch("/api/auth/login", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ email: email, password: password }),
+          })
+            .then(function (response) {
+              return response
+                .json()
+                .catch(function () {
+                  return {};
+                })
+                .then(function (data) {
+                  return { ok: response.ok, status: response.status, data: data };
+                });
+            })
+            .then(function (res) {
+              if (!res.ok) {
+                console.error("Erreur login:", res.status, res.data);
+                if (errorMessage) {
+                  errorMessage.textContent =
+                    res.data.message ||
+                    "Erreur lors de la connexion. Vérifie tes identifiants.";
+                }
+                return;
+              }
+
+              var data = res.data;
+
+              // On attend un JSON du style : { token, user: { id, email, role } }
+              try {
+                if (data.token && data.user) {
+                  localStorage.setItem("token", data.token);
+                  localStorage.setItem("email", data.user.email || "");
+                  localStorage.setItem("role", data.user.role || "");
+                  localStorage.setItem("userId", data.user.id || data.user._id || "");
+                }
+              } catch (err) {
+                console.error("Erreur en sauvegardant les infos utilisateur:", err);
+              }
+
+              window.location.href = "/home";
+            })
+            .catch(function (err) {
+              console.error("Erreur réseau login :", err);
+              if (errorMessage) {
+                errorMessage.textContent =
+                  "Erreur de connexion au serveur. Réessaie plus tard.";
+              }
+            });
+        });
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        setupAuthLogin();
+        setupLoginForm();
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Créer un quiz</title>
+  </head>
+  <body>
+    <header>
+      <h1>Créer un quiz</h1>
+      <nav>
+        <a href="/home">Accueil</a>
+        <a href="/play">Jouer</a>
+        <span id="userStatus" style="margin-left: 15px; font-style: italic;"></span>
+      </nav>
+    </header>
+
+    <main>
+      <% if (typeof message !== "undefined") { %>
+        <p style="color: red;"><%= message %></p>
+      <% } %>
+
+      <form action="/create-quiz" method="POST">
+        <label for="title">Titre du quiz :</label><br />
+        <input type="text" id="title" name="title" required /><br /><br />
+
+        <p>Type de quiz :</p>
+        <label>
+          <input type="radio" name="type" value="vrai-faux" required />
+          Vrai / Faux
+        </label>
+        <br />
+        <label>
+          <input type="radio" name="type" value="qcm" required />
+          QCM
+        </label>
+        <br /><br />
+
+        <button type="submit">Continuer</button>
+      </form>
+    </main>
+
+    <footer>
+      <p>© 2025 Quiz App</p>
+    </footer>
+  </body>
+</html>

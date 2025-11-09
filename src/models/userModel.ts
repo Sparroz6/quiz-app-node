@@ -1,18 +1,16 @@
-import { readFile, writeFile } from "fs/promises";
-import bcrypt from "bcrypt";
+import mongoose, { Schema, Document } from "mongoose";
 
-import mongoose from "mongoose";
-const userSchema = new mongoose.Schema({
-  name: { type: String, required: true },
+export interface IUser extends Document {
+  email: string;
+  password: string;
+  role: "user" | "admin";
+}
+
+const userSchema = new Schema<IUser>({
   email: { type: String, required: true, unique: true },
   password: { type: String, required: true },
-  createdAt: { type: Date, default: Date.now },
+  role: { type: String, enum: ["user", "admin"], default: "user" },
 });
-async function hashPassword(password: string): Promise<string> {
-  const saltRounds = 10;
-  const hashed = await bcrypt.hash(password, saltRounds);
-  return hashed;
-}
-export default mongoose.model("User", userSchema);
 
-const path = "data/users.json";
+const User = mongoose.model<IUser>("User", userSchema);
+export default User;
