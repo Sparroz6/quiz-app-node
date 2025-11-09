@@ -1,3 +1,8 @@
+#Projet réalisé par :
+BUATHIER Noah
+BENVENUTI Gabriel
+DESFOUGERES Lucas
+
 # Utilisation de EJS
 
 Permet de mélanger HTML et logique légère (affichage conditionnel, boucles).
